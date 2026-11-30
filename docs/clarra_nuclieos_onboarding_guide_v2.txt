@@ -1,0 +1,307 @@
+================================================================================
+CLARRA & NUCLIEOS COMPREHENSIVE ENGINEERING & DOMAIN ONBOARDING GUIDE (v2)
+================================================================================
+
+Purpose: Full-stack, architectural, AI/MCP, and domain onboarding reference for 
+         engineers joining Nuclieos (Lahore / Melbourne) on the Clarra team.
+Format:  Portable context file (paste into a new AI session to resume immediately).
+
+================================================================================
+1. COMPANY & RELATIONSHIP OVERVIEW
+================================================================================
+
+* Clarra (The Product / Client)
+  - What it is: Cloud-based litigation and legal practice management SaaS platform.
+  - Headquarters: Emeryville, California, USA (founded in 2021).
+  - Target Market: Plaintiff law firms, enterprise legal departments, and 
+    insurance defense teams managing high-volume, complex litigation.
+  - Website: https://clarra.com/
+
+* Nuclieos (Your Employer / Engineering Partner)
+  - What it is: Custom software, cloud, and AI engineering firm that built and 
+    maintains the Clarra platform.
+  - Locations: 
+    * Primary Engineering & Delivery Hub: Gulberg II, Lahore, Pakistan
+    * Corporate Headquarters: Melbourne, Victoria, Australia
+  - Website: https://nuclieos.com/
+  - LinkedIn: https://au.linkedin.com/company/nuclieos
+  - Company Profile PDF: https://nuclieos.com/wp-content/uploads/2024/11/Nuclieos-Company-Profile.pdf
+
+* Working Dynamics (Lahore <-> Melbourne <-> California)
+  - Engineering execution happens primarily out of the Lahore delivery center, 
+    collaborating with product leadership and stakeholders across Melbourne 
+    (AEST/AEDT) and California (PST/PDT).
+  - Expect standups, sprint planning, or client syncs to overlap with morning 
+    (Australia) or late-evening (US West Coast) hours in PKT.
+
+================================================================================
+2. NON-TECHNICAL DOMAIN KNOWLEDGE (LEGAL TECH & LITIGATION)
+================================================================================
+
+Understanding how litigators work explains why Clarra's database and UI are 
+built the way they are. Unlike transactional legal software (wills, real estate), 
+Clarra handles long-running, multi-party disputes.
+
+2.1 Core Legal Concepts
+* Matter vs. Case:
+  - A "Matter" is the master client engagement or overarching legal file.
+  - A single Matter can contain multiple individual lawsuits, court dockets, 
+    claims, or sub-cases.
+* Complex Litigation Types:
+  - Mass Torts: Thousands of individual plaintiffs suing the same defendant(s) 
+    over a shared harm (e.g., defective medical devices, pharmaceuticals). 
+    Requires tracking thousands of plaintiff profiles, medical records, and 
+    individual settlement payouts under one umbrella.
+  - Class Actions: One or more lead plaintiffs suing on behalf of a larger group.
+  - Multidistrict Litigation (MDL): Federal procedure consolidating complex civil 
+    cases from across the US into one federal court for pretrial proceedings.
+* Closed-Loop Docketing:
+  - Court deadlines are non-negotiable—missing one can get a lawsuit dismissed.
+  - Closed-loop docketing means a court date triggers a chain of automated tasks, 
+    calendar invites, and escalations that cannot be marked complete without 
+    explicit verification.
+* Timekeeping, Lodestar & Recoveries:
+  - Timekeeping: Attorneys and paralegals log billable hours (timeslips) down to 
+    6-minute (0.1 hour) increments with standardized activity codes (UTBMS/LEDES).
+  - Lodestar Calculation: Total reasonable hours worked multiplied by a 
+    reasonable hourly rate—used by courts to approve attorney fees in class 
+    actions and mass torts.
+  - Recoveries & Contingent Liability: Tracking settlement funds received, 
+    liens, fee-splitting with co-counsel, and potential financial exposure.
+
+2.2 Key User Personas
+* Litigation Attorneys: Review case strategy, draft motions, approve timeslips, 
+  and use Clarra AI to summarize massive PDFs/depositions.
+* Paralegals & Legal Assistants: Manage day-to-day matter intake, upload 
+  evidence, organize contacts, and track task checklists.
+* Docketing Clerks: Monitor court rules, enter filing deadlines, and audit 
+  upcoming calendar triggers.
+* Managing Partners & Legal Ops: Use Clarra Analytics dashboards to monitor 
+  firm utilization, lodestar projections, case bottlenecks, and cash flow.
+* Co-Counsel, Experts & External Clients: Access specific shared matters via 
+  Clarra Exchange without seeing the host firm's private internal data.
+
+2.3 Commercial Tiers & Feature Gating
+(Explains feature flags, subscription checks, and license limits in the codebase)
+* Free ($0/month): Up to 5 users, 1 workspace, 5 open matters, email MFA only.
+* Essentials ($59/user/month): Adds Microsoft 365 calendar sync, SMS/Authenticator 
+  MFA, custom contact fields, custom reporting, and basic workflow triggers.
+* Growth ($89/user/month): Adds advanced matter dashboards, milestone tracking, 
+  and lodestar/recovery forecasting.
+* Enterprise (Custom): Adds SSO/Azure Entra ID, iManage & NetDocuments 
+  integrations, Clarra Exchange multi-party portals, and full REST API / MCP access.
+
+================================================================================
+3. FULL-STACK ARCHITECTURE & ENGINEERING SUBSYSTEMS
+================================================================================
+
+3.1 Core Tech Stack
+* Backend: ASP.NET Core (C#) — RESTful APIs, multi-tenant middleware, background 
+  job workers, and integration services.
+* Frontend: Angular (TypeScript) — Single Page Application (SPA) featuring high-
+  density data grids, dynamic form builders, real-time billing timers, and 
+  analytics dashboards.
+* Cloud & Data Infrastructure: Microsoft Azure
+  - Compute: Azure App Services / Container Apps / Azure Functions
+  - Database: Azure SQL Database (relational core + JSON columns for dynamic metadata)
+  - Storage: Azure Blob Storage (encrypted document storage)
+  - Identity: Azure AD / Entra ID (Enterprise SSO, OAuth2, JWT)
+  - AI Services: Azure OpenAI Service, vector search / document chunking pipelines
+
+3.2 Five Core Technical Subsystems
+
+1) Multi-Tenancy & Granular RBAC (Clarra Exchange)
+   - Every law firm is an isolated tenant, yet Clarra Exchange allows external 
+     users from Firm B to collaborate on a single Matter owned by Firm A.
+   - Engineering focus: Tenant-ID query filters (EF Core global query filters), 
+     matter-level permission overrides, field-level visibility (e.g., hiding 
+     internal hourly rates from external co-counsel), and immutable audit logs.
+
+2) No-Code Dynamic Schema Engine
+   - Enterprise firms customize Clarra without code changes—adding custom 
+     matter types, custom fields (text, date, currency, multi-select, lookup), 
+     custom layouts, and validation rules.
+   - Engineering focus: Metadata-driven UI rendering in Angular (Reactive Forms 
+     generated from JSON schema definitions) and efficient indexing/filtering of 
+     custom attributes in SQL Server without N+1 query bottlenecks.
+
+3) Event-Driven Workflow & Docketing Automation Engine
+   - "If Trigger X happens (e.g., Matter status changes to Discovery, or a 
+     Court Date is added), execute Action Y (create 5 tasks, send email, 
+     calculate T-minus-30-day deadline)."
+   - Engineering focus: Asynchronous message queues, idempotent background 
+     workers, business-day / court-holiday calendar math, and strict UTC-to-local 
+     timezone handling.
+
+4) Enterprise Ecosystem & 250+ REST API Integrations
+   - Connects with document management systems (iManage, NetDocuments), cloud 
+     storage (SharePoint, OneDrive, Google Drive), calendars (Outlook / Microsoft 
+     Graph, Google Calendar), and Zapier.
+   - Engineering focus: OAuth2 token lifecycle management (refresh tokens, revocations), 
+     webhook reliability, rate limiting, and syncing external DMS document links 
+     without duplicating multi-gigabyte legal files.
+
+5) Clarra AI & Model Context Protocol (MCP) Server
+   - Built-in AI capabilities: Document summarization, key date/entity extraction 
+     from court filings, natural-language search across matters, and automated 
+     timeslip generation from user activity.
+   - Clarra MCP Server: Exposes 120+ structured tools over the Model Context 
+     Protocol so lawyers can securely query and update Clarra directly from 
+     Claude Desktop, ChatGPT, or Microsoft Copilot.
+
+================================================================================
+4. DEEP DIVE: MULTI-TENANT .NET / ANGULAR PATTERNS & AI / MCP ARCHITECTURE
+================================================================================
+
+Since you will likely start in the AI/MCP area while touching core full-stack 
+code, here are the exact architectural patterns to expect:
+
+4.1 Multi-Tenant .NET & Angular Patterns
+* Tenant Resolution Middleware (.NET):
+  - Incoming HTTP requests carry tenant context via JWT claims (`tid` / custom 
+    `tenant_id` claim), subdomain routing, or an `X-Tenant-Id` / `X-Workspace-Id` 
+    header (critical when a Clarra Exchange user switches between their home 
+    firm and a shared external matter).
+* EF Core Global Query Filters:
+  - Entities implement `ITenantEntity` (`TenantId`). EF Core automatically 
+    appends `WHERE TenantId = @currentTenantId` to queries.
+  - Watch out for `.IgnoreQueryFilters()`—only use it in system background jobs 
+    or explicit cross-tenant Clarra Exchange resolvers with secondary authorization checks.
+* Matter-Level Access Control (Resource-Based Authorization):
+  - Role checks (`[Authorize(Roles = "Admin")]`) are not enough. Use ASP.NET Core 
+    `IAuthorizationHandler` to verify whether the current user has `Read`, 
+    `Write`, or `BillingView` rights on a specific `MatterId`.
+* Angular State & Dynamic Forms:
+  - HttpInterceptors attach JWTs and active workspace/tenant headers to all API calls.
+  - Dynamic forms read field definitions (type, required, regex, visibility rules) 
+    from a metadata endpoint and construct `FormGroup` controls dynamically.
+
+4.2 Clarra AI & MCP Server Architecture
+* What MCP (Model Context Protocol) Is Doing in Clarra:
+  - MCP standardizes how LLMs (Claude, Copilot, custom agents) discover and invoke 
+    external tools, resources, and prompts.
+  - Instead of scraping UI or using brittle custom plugins, Clarra's MCP server 
+    wraps its authenticated domain services / 250+ REST endpoints into ~120+ 
+    typed, well-documented MCP tools (e.g., `search_matters`, `get_matter_docket`, 
+    `create_timeslip`, `summarize_document`, `list_upcoming_deadlines`).
+* Key Engineering Considerations in Clarra's AI/MCP Stack:
+  1. Zero-Trust Auth Pass-Through: An MCP tool call MUST execute under the exact 
+     OAuth2/JWT identity of the requesting user. Never run MCP tools with a 
+     privileged service account that bypasses tenant or Clarra Exchange permissions.
+  2. Context-Window & Payload Optimization: Legal matters can have thousands of 
+     documents and contacts. MCP tools must return concise, structured JSON 
+     summaries with pagination/filtering parameters rather than dumping raw 5MB 
+     database records into the LLM's context window.
+  3. Tool Schema Design (Descriptions Matter): LLMs choose which MCP tool to 
+     call based on the tool's name, description, and JSON Schema parameter 
+     descriptions. Clear, unambiguous descriptions prevent wrong tool selection.
+  4. Human-in-the-Loop (HITL) for Write Operations: Read operations (`get_*`, 
+     `search_*`) can run automatically, while destructive or client-facing write 
+     operations (sending emails, filing deadlines, finalizing invoices) should 
+     require explicit user confirmation.
+  5. Document RAG & Extraction Pipelines: Long court filings (PDF/DOCX) are 
+     parsed (OCR if scanned), chunked with page/paragraph citations preserved, 
+     and processed via Azure OpenAI with structured JSON outputs so every AI 
+     claim links back to an exact source page.
+
+================================================================================
+5. COMMON EDGE CASES & BUG PATTERNS TO WATCH IN CODE REVIEWS
+================================================================================
+
+1. Cross-Tenant / Clarra Exchange Leaks:
+   - Caching keys in Redis/MemoryCache that omit `TenantId` or `UserId` (e.g., 
+     caching `matter_summary_123` globally instead of per-user permission scope).
+2. Timezone & Daylight Saving Drift:
+   - Storing court deadlines as `DateTime` without `DateTimeKind.Utc` or 
+     `DateTimeOffset`, causing a California court deadline to shift by 1 day 
+     when viewed from New York or Lahore.
+3. Custom Field Query Degradation:
+   - Filtering or sorting large matter grids (10,000+ rows) by unindexed JSON 
+     custom fields. Watch SQL execution plans on list endpoints.
+4. AI Hallucinations & Citation Loss:
+   - Summarization prompts that drop document page numbers or invent dates when 
+     a filing doesn't explicitly state one. Enforce strict grounding prompts.
+
+================================================================================
+6. GITHUB REPOSITORIES & REFERENCE LINKS
+================================================================================
+
+Note on Private vs. Public Repositories:
+Both Clarra's core platform and Nuclieos's client codebases are proprietary 
+(hosted in private GitHub / Azure DevOps organizations—you will receive invites 
+via your Nuclieos work email during onboarding). Neither Nuclieos nor Clarra 
+maintains public source code repos for Clarra's proprietary backend/frontend.
+
+However, studying the official open-source repositories below will directly 
+prepare you for Clarra's AI, MCP, and .NET/Azure architecture:
+
+6.1 Clarra & Nuclieos Official Product / Documentation Links
+* Clarra Main Site: https://clarra.com/
+* Clarra AI & MCP Overview: https://clarra.com/solutions/products/clarra-ai/
+* Clarra Integrations & APIs: https://clarra.com/solutions/products/integration/
+* Clarra Exchange (Multi-Party Collaboration): https://clarra.com/solutions/products/clarra-exchange/
+* Clarra Pricing & Tiers: https://clarra.com/pricing/
+* Nuclieos Official Website: https://nuclieos.com/
+* Nuclieos Company Profile: https://nuclieos.com/wp-content/uploads/2024/11/Nuclieos-Company-Profile.pdf
+
+6.2 Essential Open-Source AI & MCP GitHub Repositories (Study These First)
+* Official Model Context Protocol (MCP) C# / .NET SDK (Co-maintained by Microsoft & Anthropic):
+  https://github.com/modelcontextprotocol/csharp-sdk
+  -> Directly relevant if Clarra's MCP server is built in C#/.NET alongside its backend.
+* Official Model Context Protocol TypeScript SDK:
+  https://github.com/modelcontextprotocol/typescript-sdk
+  -> Relevant if Clarra runs a Node/TypeScript MCP gateway wrapping its REST APIs.
+* Official MCP Reference Servers (Filesystem, GitHub, Fetch, Memory, Postgres):
+  https://github.com/modelcontextprotocol/servers
+  -> Best reference for how production MCP tools, schemas, and prompts are structured.
+* MCP Specification & Architecture Docs:
+  https://github.com/modelcontextprotocol/modelcontextprotocol
+  -> Understand transports (stdio vs. Streamable HTTP / SSE), OAuth2 auth flows, and tool schemas.
+* Microsoft Semantic Kernel (.NET AI Orchestration SDK):
+  https://github.com/microsoft/semantic-kernel
+  -> Microsoft's flagship .NET framework for Azure OpenAI orchestration, plugins, RAG, and MCP integration.
+* Microsoft Extensions for AI (`Microsoft.Extensions.AI` & MCP samples):
+  https://github.com/dotnet/ai-samples
+  -> Official .NET samples showing Azure OpenAI, structured outputs, embeddings, and MCP servers in ASP.NET Core.
+* Azure OpenAI .NET SDK (`Azure.AI.OpenAI`):
+  https://github.com/Azure/azure-sdk-for-net/tree/main/sdk/openai/Azure.AI.OpenAI
+  -> Core library for chat completions, tool/function calling, and structured outputs on Azure.
+
+6.3 Recommended .NET Multi-Tenant & Architecture References
+* Finbuckle.MultiTenant (Standard .NET Multi-Tenancy Library & Patterns):
+  https://github.com/Finbuckle/Finbuckle.MultiTenant
+  -> Great reference for tenant resolution strategies, EF Core isolation, and per-tenant options in ASP.NET Core.
+
+================================================================================
+7. ACTIONABLE PRE-START CHECKLIST
+================================================================================
+
+[ ] 1. Create a free Clarra account at https://clarra.com/ and walk through:
+       - Creating a Matter and adding Contacts
+       - Creating Custom Fields and a Custom Matter Layout
+       - Setting up a Workflow Trigger/Action rule
+       - Logging a Timeslip and testing any available AI features
+[ ] 2. Clone and run `modelcontextprotocol/csharp-sdk` and `dotnet/ai-samples` 
+       locally to build a small sample MCP server wrapping a mock REST API.
+[ ] 3. Review ASP.NET Core Resource-Based Authorization (`IAuthorizationHandler`) 
+       and EF Core Global Query Filters for multi-tenant isolation.
+[ ] 4. Confirm your GitHub / Azure DevOps, Azure Portal, and Jira/Linear access 
+       with your Nuclieos team lead on Day 1.
+
+================================================================================
+8. RESUME PROMPT FOR YOUR NEXT AI SESSION
+================================================================================
+
+Copy and paste the block below when starting a new conversation:
+
+--- START COPY ---
+I am a full-stack & AI software engineer at Nuclieos (Lahore/Melbourne) working 
+on Clarra (https://clarra.com/), a cloud-based complex litigation management 
+SaaS platform built on ASP.NET Core (C#), Angular, and Microsoft Azure. Clarra 
+serves law firms handling mass torts, class actions, and MDL, and features a 
+no-code custom schema engine, closed-loop docketing automation, Clarra Exchange 
+(multi-tenant cross-firm collaboration), 250+ REST APIs, and Clarra AI with an 
+MCP (Model Context Protocol) server exposing 120+ tools. I have attached/pasted 
+my onboarding guide. Let's pick up from here—today I want help with: [INSERT TASK]
+--- END COPY ---
+================================================================================
