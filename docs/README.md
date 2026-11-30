@@ -13,5 +13,6 @@ The real Clarra code is private and isn't in this repo. Each doc separates what 
 | 6 | [Integrations](integrations-subsystem.md) | OAuth token lifecycle, DMS linking, sync, public API, webhooks, Zapier |
 | 7 | [AI & MCP layer](ai-and-mcp-layer.md) | Tool design, human-in-the-loop, security-trimmed RAG with citations, prompt injection |
 | 8 | [AI stack discovery](ai-stack-discovery.md) | How to find which AI libraries Clarra uses; what each candidate is and how it works |
+| 9 | [Timekeeping, billing & lodestar](timekeeping-billing-lodestar.md) | Time capture, UTBMS/LEDES, rates, invoices, lodestar, recoveries and liens, analytics |
 
 **Zapier, in one line:** a no-code automation service where users connect apps with "when X happens in app A, do Y in app B" rules (Zaps). For Clarra it's just another client of the public API.
